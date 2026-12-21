@@ -1,0 +1,259 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Self-supervised learning of stimulus-driven neural activity | Roberto Aguero</title>
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../blog.css" />
+  </head>
+
+  <body>
+    <main class="blog-page blog-post">
+      <header>
+        <h1>Self-supervised learning of stimulus-driven neural activity</h1>
+        <ul class="authors" aria-label="Authors">
+          <li>Roberto Aguero</li>
+        </ul>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </header>
+
+      <nav id="contents" aria-label="Table of contents" tabindex="-1">
+        <strong>Contents</strong>
+        <a href="#tldr">TL;DR</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#introduction">Introduction</a>
+        <span class="contents-group">
+          <a href="#methods">Methods</a>
+          <a href="#training-objective">Training Objective</a>
+          <a href="#experiments">Experiments</a>
+        </span>
+        <a href="#results">Results</a>
+        <a href="#conclusion">Conclusion</a>
+        <a href="#references">References</a>
+        <span class="contents-group">
+          <a href="#appendix">Appendix</a>
+          <a href="#app-architecture">A. Model architecture</a>
+          <a href="#app-experiments">B. Experiments</a>
+        </span>
+      </nav>
+
+      <section id="tldr">
+        <h2>TL;DR</h2>
+        <p>
+          Can a model learn from the way neurons respond to stimuli
+          without anyone labeling the examples?
+        </p>
+      </section>
+
+      <section id="abstract">
+        <h2>Abstract</h2>
+        <!-- Add abstract text here. -->
+      </section>
+
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <!-- Cite entries from references.bib with \cite{key1, key2}. -->
+        <p>
+          The sensory world is constantly unfolding, yet living organisms rarely wait for 
+          events to occur before acting. From anticipating the trajectory of a moving object 
+          to preparing for an approaching threat, prediction shapes how we interact with our environment. 
+          The ability to perceive the world depends on internal representations of sensory input 
+          \cite{zhou2024unified, palmer1975visual, gilbert2007brain}, and prediction has been proposed 
+          as a principle through which such representations may be learned \cite{rao1999predictive, palmer2015predictive, keller2018predictive}. Understanding how these representations 
+          are developed in the brain therefore requires relating sensory inputs to the neural responses 
+          they evoke. Accordingly, modeling neural activity as a function of sensory stimuli has long been 
+          a central focus in neuroscience.
+        </p>
+        <br/>
+        <p>
+          Currently, one of the most popular approaches for such modeling focuses on using task-optimized 
+          deep artificial neural networks (ANNs) \cite{du2025simplified, wang2025foundation, 
+            cadena2019deep, yamins2014performance, klindt2017neural}. These ANNs attempt to model animal
+             sensory processing systems through their architecture or learned representations. 
+             In the visual system, modeling targets include the primary visual cortex (V1), visual areas 
+             (e.g. V2, V3, V4), and the inferotemporal cortex (IT), which are known to respond to stimuli 
+             spanning elementary to complex objects \cite{hubel1962receptive, felleman1991distributed, 
+              gallant1993selectivity, kobatake1994neuronal}. Given paired visual stimuli $x$ and observed 
+              neural response $y$, most these ANNs learn to produce a predicted neural response $\hat{y}$ 
+              from stimulus-derived features. Depending on the formulation, these features may be learned 
+              from neural data or transferred from networks trained on other visual tasks. Despite their 
+              success, two limitations remain. First, supervised training methods require a huge number of 
+              labels, thus making these ANNs inefficient learners. Animals, however, learn during 
+              development without such supervision, suggesting that if we want to advance neural network
+               models of cortical function, those models should not rely on supervised learning. Second, 
+               because these models are typically evaluated primarily on specific tasks, it remains unclear
+                whether their learned representations generalize to downstream tasks.
+        </p>
+        <br/>
+        <p>
+          Motivated by these limitations, the field has explored alternatives within unsupervised learning. 
+          Recent work has focused on learning representations of neural activity rather than predicting 
+          neural responses directly \cite{schneider2023learnable, NEURIPS2021_58182b82, gosztolai2025marble},
+           while others have started to combine these objectives through contrastive learning 
+           \cite{ciferri2026modular, song2026brainae, zhuang2021unsupervised}. Self-supervised learning 
+           (SSL), which includes contrastive learning, follows a simple yet powerful principle: learning 
+           signals are derived from the structure of the data itself rather than from labeled examples. 
+           Such objectives may provide a more biologically plausible organizing principle, as biological 
+           systems do not rely on large amounts of labeled supervision \cite{yerxa2024contrastive}. 
+           However, none of these approaches focus on prediction.
+        </p>
+        <br/>
+        <p>
+          In this work, we introduce a Joint Embedding Predictive Architecture for visual cortex 
+          (VC-JEPA), which learns representations of neural activity by predicting neural response 
+          embeddings from visual features. Inspired by joint-embedding predictive architectures (JEPAs)
+           \cite{lecun2022path, assran2023self, dong2024brain}, VC-JEPA performs prediction in 
+           representation space rather than reconstructing neural activity directly. 
+           An illustration of the framework is provided in <a href="#fig-jepa">Fig.&nbsp;1</a>.
+           The learned representations support multiple downstream tasks, such as encoding, decoding, 
+           and denoising, without fine-tuning. Evaluated on neural recordings from V1, V4, and IT, 
+           VC-JEPA achieves state of the art results, supporting predictive representation learning as 
+           a promising framework to model stimulus driven neural activity. We then compare its 
+           performance to state of the art models, showing better performance despite a simpler 
+           architecture that uses less parameters and components.
+        </p>
+        <figure id="fig-jepa">
+          <a href="assets/vc-jepa-arch.png" aria-label="Enlarge Figure 1" aria-haspopup="dialog">
+            <img src="assets/vc-jepa-arch.png" width="3280" height="1152"
+                 alt="A frozen stimulus encoder feeds a predictor whose output is compared with the neural encoder’s embedding. The right panel shows retrieval and response decoding." />
+          </a>
+          <figcaption>
+            <strong>Figure 1. Left: VC-JEPA Architecture.</strong> Compared to classic visual cortex models,
+            it predicts the target embedding of the neural response rather than the neural response itself.
+            <strong>Right: VC-JEPA Applications.</strong> It handles stimulus retrieval (decoding) and
+            neural response reconstruction (encoding).
+          </figcaption>
+        </figure>
+        <p>In summary, our contributions are:</p>
+        <ul>
+          <li>VC-JEPA, a model that learns representations of visually driven neural activity by predicting neural response embeddings from visual features.</li>
+          <li>We show that a single learned representation supports encoding, decoding, and denoising through task-specific heads, without fine-tuning the model and less parameters</li>
+          <li>We evaluate VC-JEPA on visual cortex recordings, demonstrating state of the art retrieval and competitive response prediction with task-optimized models.</li>
+        </ul>
+      </section>
+
+      <section id="methods">
+        <h2>Methods</h2>
+        <p>
+        We now describe the proposed architecture for VC-JEPA. 
+        The overall objective is as follows: given a natural image $x$ and its corresponding neural response $y$,
+         a stimulus encoder $E_x$ and a neural response encoder $E_\phi$ produce representations $S_x = E_x(x)$ and 
+         $S_y = E_\phi(y)$ respectively. A predictor $P_\psi$ maps the stimulus representation to a predicted neural
+          representation $\hat{S}_y = P_\psi(S_x)$. Training encourages $\hat{S}_y$ to match $S_y$, so that the predicted 
+          neural representation captures information predictive of the corresponding neural response. For the stimulus 
+          encoder, we use DINOv3 ViT-B/16 \cite{simeoni2025dinov3}, a pretrained self-supervised vision transformer (ViT)
+           \cite{dosovitskiy2021an} that learns rich, general-purpose representations from unlabeled natural images. 
+           The stimulus encoder is kept frozen throughout both training and inference, and its global CLS and patch tokens 
+           from its final transformer block are passed to the predictor. We chose a ViT for the predictor, which uses a 
+           learned CLS token to aggregate the image features and predict the neural representation. Our predictor has a 
+           128-dimensional output and approximately 1.9M trainable parameters. The neural response encoder is a two layer 
+           MLP with approximately 82K--295K trainable parameters, depending on the recording population. We provide more 
+           technical details in <a href="#app-architecture">Appendix A</a>.
+        </p>
+        <h3 id="training-objective"><span class="parent-section">Methods / </span>Training Objective</h3>
+        <p>
+            A JEPA model usually jointly optimizes two objectives: a prediction error in the embedding space and 
+            a regularization that prevents representational collapse. We adopt the LeJEPA loss \cite{balestriero2025lejepa}, 
+            combining an invariance loss  between $\hat{S}_y$ and $S_y$ with a Sketched Isotropic Gaussian Regularization 
+            (SIGReg) that encourages a well structured neural latent space: 
+            \[
+              \mathcal{L} = (1-\lambda)\mathcal{L}_{\mathrm{inv}}(\hat{S}_y,S_y)
+                          + \lambda\mathcal{L}_{\mathrm{SIGReg}}(\hat{S}_y,S_y)
+            \]
+            Here, $\lambda \in [0,1]$ controls the balance between the two loss terms, where smaller values emphasize 
+            matching the predicted and observed neural representations, while larger values place greater weight on SIGReg.
+              We train the predictor and neural response encoder jointly with this loss, setting $\lambda = 0.02$.
+               This objective encourages the model to learn robust representations rather than fitting the variability
+                of individual neural responses. Our objective was optimized using AdamW \cite{loshchilov2017decoupled} 
+                with learning rates of $2 \times 10^{-3}$ and $3 \times 10^{-4}$ for the neural response encoder and 
+                predictor respectively. We trained VC-JEPA for 50 epochs using a single NVIDIA L4 GPU and a batch size 
+                of 256.
+        </p>
+        <h3 id="experiments"><span class="parent-section">Methods / </span>Experiments</h3>
+        <p>
+          VC-JEPA supports a wide range of downstream tasks using a single unified architecture,
+           as shown in <a href="#fig-jepa">Fig.&nbsp;1</a>. We assessed it on three downstream tasks: stimulus decoding, neural
+            response reconstruction, and neural response denoising. For each task, we describe the objective, the 
+            implementation, and the corresponding baselines we compare against. We provide full training details
+             for the task-specific baselines in <a href="#app-experiments">Appendix B</a>.
+        </p>
+      </section>
+
+      <section id="results">
+        <h2>Results</h2>
+        <!-- Add results text here. -->
+      </section>
+
+      <section id="conclusion">
+        <h2>Conclusion</h2>
+        <!-- Add conclusion text here. -->
+      </section>
+
+      <section id="references">
+        <h2>References</h2>
+        <ol></ol>
+      </section>
+      <section id="appendix">
+        <h2>Appendix</h2>
+        <h3 id="app-architecture">A. Model architecture</h3>
+        <!-- Add architecture details here. -->
+        <h3 id="app-experiments">B. Experiments</h3>
+        <!-- Add training details for the task-specific baselines here. -->
+      </section>
+
+      <footer><a href="#contents">Back to contents</a></footer>
+    </main>
+
+    <dialog class="figure-lightbox" aria-label="Figure 1. VC-JEPA architecture and applications">
+      <button type="button" aria-label="Close figure" autofocus>&times;</button>
+    </dialog>
+    <script>
+      const figureLink = document.querySelector("#fig-jepa a");
+      const lightbox = document.querySelector(".figure-lightbox");
+      if (lightbox.showModal) {
+        lightbox.append(figureLink.querySelector("img").cloneNode());
+        figureLink.addEventListener("click", (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          lightbox.showModal();
+        });
+        lightbox.addEventListener("click", (event) => {
+          if (event.target !== lightbox.querySelector("img")) lightbox.close();
+        });
+      }
+    </script>
+
+    <div id="menu-container"></div>
+
+    <!-- Citation.js 0.7.18 -->
+    <script defer src="../citation.min.js"></script>
+    <script defer src="../citations.js"></script>
+    <!-- MathJax 3.2.2: use $...$ inline and $$...$$ for display math. -->
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]] },
+        options: { enableMenu: false },
+        startup: { elements: [".blog-post"] },
+      };
+    </script>
+    <script defer src="../tex-svg.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        fetch("../../menu.html")
+          .then((response) => response.text())
+          .then((html) => {
+            document.getElementById("menu-container").innerHTML = html;
+          })
+          .catch((error) => {
+            console.error("Error loading menu:", error);
+          });
+      });
+    </script>
+  </body>
+</html>
