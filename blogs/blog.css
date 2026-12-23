@@ -70,6 +70,11 @@ body {
   font-size: 0.9em;
 }
 
+.blog-post .contents-group a.subtopic {
+  margin-left: 1.6em;
+  font-size: 0.85em;
+}
+
 .blog-post .parent-section {
   color: #606060;
   font-weight: 500;
@@ -93,6 +98,11 @@ body {
 .blog-post h3 {
   margin: 1.2em 0 0.3em;
   font-size: 1.1em;
+}
+
+.blog-post h4 {
+  margin: 1em 0 0.3em;
+  font-size: 1em;
 }
 
 .blog-post p,
@@ -228,8 +238,22 @@ html:has(.figure-lightbox[open]) {
     width: 18vw;
     max-height: calc(86vh - 11rem);
     overflow-y: auto;
+    scrollbar-width: none;
+    scroll-padding-block: 1.5em;
+    mask-image: linear-gradient(
+      transparent, black var(--fade-top, 0px),
+      black calc(100% - var(--fade-bottom, 0px)), transparent
+    );
     display: grid;
     margin: 0;
+  }
+
+  .blog-post #contents::-webkit-scrollbar {
+    display: none;
+  }
+
+  .blog-post #contents:has(:focus-visible) {
+    mask-image: none;
   }
 }
 

@@ -23,7 +23,7 @@
         <time datetime="2026-12-05">December 5, 2026</time>
       </header>
 
-      <nav id="contents" aria-label="Table of contents" tabindex="-1">
+      <nav id="contents" aria-label="Table of contents" tabindex="0">
         <strong>Contents</strong>
         <a href="#tldr">TL;DR</a>
         <a href="#abstract">Abstract</a>
@@ -32,6 +32,10 @@
           <a href="#methods">Methods</a>
           <a href="#training-objective">Training Objective</a>
           <a href="#experiments">Experiments</a>
+          <a class="subtopic" href="#stimulus-decoding">Stimulus decoding</a>
+          <a class="subtopic" href="#response-reconstruction">Neural response reconstruction</a>
+          <a href="#datasets">Datasets</a>
+          <a href="#hierarchical-organization-variant">Hierarchical Variant</a>
         </span>
         <a href="#results">Results</a>
         <a href="#conclusion">Conclusion</a>
@@ -40,6 +44,7 @@
           <a href="#appendix">Appendix</a>
           <a href="#app-architecture">A. Model architecture</a>
           <a href="#app-experiments">B. Experiments</a>
+          <a href="#app-cv">C. DINOv3 block selection</a>
         </span>
       </nav>
 
@@ -68,7 +73,7 @@
           as a principle through which such representations may be learned \cite{rao1999predictive, palmer2015predictive, keller2018predictive}. Understanding how these representations 
           are developed in the brain therefore requires relating sensory inputs to the neural responses 
           they evoke. Accordingly, modeling neural activity as a function of sensory stimuli has long been 
-          a central focus in neuroscience.
+          a central focus in neuroscience and NeuroAI.
         </p>
         <br/>
         <p>
@@ -92,6 +97,19 @@
         </p>
         <br/>
         <p>
+          Beyond understanding sensory processing, models of neural activity also play an important role in the development
+          of brain-computer interfacs (BCIs) \cite{mcfarland2011brain, kao2015single, karpowicz2025stabilizing}.
+          Particularly, recent advances in non-invasive neural recording techniques such as elentroencephalography (EEG) 
+          have motivated substantial interest in visual decoding, where the objective is to either identify or reconstruct
+          the visual stimuli from the neural response \cite{li2025brainflora, song2024decoding, meng2026stambridge}. 
+          It turns out that neural encoding and decoding address 
+          complementary aspects of the same underlying  relationship between stimulus--activity. Despite this, many
+          existing approaches are developed and evaluated primarily for one task or the other. This naturally raises
+          the question of whether representations learned for one task can be useful for the other, and more interestingly,
+          can we actually learn representations that support both tasks without explicitlty optimizing for either?
+        </p>
+        <br/>
+        <p>
           Motivated by these limitations, the field has explored alternatives within unsupervised learning. 
           Recent work has focused on learning representations of neural activity rather than predicting 
           neural responses directly \cite{schneider2023learnable, NEURIPS2021_58182b82, gosztolai2025marble},
@@ -101,22 +119,23 @@
            signals are derived from the structure of the data itself rather than from labeled examples. 
            Such objectives may provide a more biologically plausible organizing principle, as biological 
            systems do not rely on large amounts of labeled supervision \cite{yerxa2024contrastive}. 
-           However, none of these approaches focus on prediction.
+           Given the proposed role of prediction in sensory processing, it is natural to wonder whether
+           prediction itself can serve as a learning objective for representations of neural activity.
         </p>
         <br/>
         <p>
-          In this work, we introduce a Joint Embedding Predictive Architecture for visual cortex 
+          To explore this idea, we introduce a Joint Embedding Predictive Architecture for visual cortex 
           (VC-JEPA), which learns representations of neural activity by predicting neural response 
           embeddings from visual features. Inspired by joint-embedding predictive architectures (JEPAs)
            \cite{lecun2022path, assran2023self, dong2024brain}, VC-JEPA performs prediction in 
            representation space rather than reconstructing neural activity directly. 
            An illustration of the framework is provided in <a href="#fig-jepa">Fig.&nbsp;1</a>.
-           The learned representations support multiple downstream tasks, such as encoding, decoding, 
-           and denoising, without fine-tuning. Evaluated on neural recordings from V1, V4, and IT, 
-           VC-JEPA achieves state of the art results, supporting predictive representation learning as 
-           a promising framework to model stimulus driven neural activity. We then compare its 
-           performance to state of the art models, showing better performance despite a simpler 
-           architecture that uses less parameters and components.
+           The learned representations support multiple downstream tasks, such as encoding and decoding, without fine-tuning. 
+           Evaluated on monkey neural recordings from V1, V4, and IT, as well as human EEG recordings, 
+           VC-JEPA achieves state of the art results on stimulus retrieval (decoding) tasks, and competitive performance 
+           in neural response prediction (encoding). These results support predictive representation learning as 
+           a promising framework to model stimulus driven neural activity, and motivate a closer 
+           look at using predictive objectives in models of cortical function.
         </p>
         <figure id="fig-jepa">
           <a href="assets/vc-jepa-arch.png" aria-label="Enlarge Figure 1" aria-haspopup="dialog">
@@ -127,14 +146,14 @@
             <strong>Figure 1. Left: VC-JEPA Architecture.</strong> Compared to classic visual cortex models,
             it predicts the target embedding of the neural response rather than the neural response itself.
             <strong>Right: VC-JEPA Applications.</strong> It handles stimulus retrieval (decoding) and
-            neural response reconstruction (encoding).
+            neural response reconstruction (encoding) without a task-specific objective or fine-tuning.
           </figcaption>
         </figure>
         <p>In summary, our contributions are:</p>
         <ul>
           <li>VC-JEPA, a model that learns representations of visually driven neural activity by predicting neural response embeddings from visual features.</li>
-          <li>We show that a single learned representation supports encoding, decoding, and denoising through task-specific heads, without fine-tuning the model and less parameters</li>
-          <li>We evaluate VC-JEPA on visual cortex recordings, demonstrating state of the art retrieval and competitive response prediction with task-optimized models.</li>
+          <li>We show that a single learned representation supports encoding and decoding through task-specific heads, without fine-tuning the model and using less parameters.</li>
+          <li>We evaluate VC-JEPA on visual cortex recordings, demonstrating state of the art retrieval (decoding) and competitive response prediction (encoding) against task-optimized models.</li>
         </ul>
       </section>
 
@@ -183,11 +202,65 @@
             implementation, and the corresponding baselines we compare against. We provide full training details
              for the task-specific baselines in <a href="#app-experiments">Appendix B</a>.
         </p>
+
+        <h4 id="stimulus-decoding"><span class="parent-section">Experiments / </span>Stimulus decoding</h4>
+        <p>
+          To identify which image elicited an observed neural response, we use VC-JEPA to predict a neural embedding for each candidate image. We encode the observed response with the pretrained neural encoder and select the image whose predicted embedding has the highest cosine similarity to the encoded response. All pretrained components of VC-JEPA remain frozen, and no additional decoder or task-specific training is required. Our baseline models for comparison are denoted as DINO/Ridge and DINO/MLP, which map frozen features from our stimulus encoder directly to neural responses using ridge regression and an MLP, respectively. For the decoding task, each baseline predicts candidate responses and ranks them by cosine similarity to the observed response.
+
+        </p>
+        <h4 id="response-reconstruction"><span class="parent-section">Experiments / </span>Neural response reconstruction</h4>
+        <p>
+          To reconstruct the neural population response to an image, we use the pretrained VC-JEPA predictor to generate a neural embedding for that image. We train a separate MLP decoder to map the embedding to a response vector by minimizing the mean squared error between predicted and recorded responses across all training examples and recording channels. Our baselines for this task were a ridge regression readout trained directly on frozen DINOv3 features, as well as a ridge regression readout trained on VC-JEPA predictor embeddings.
+
+        </p>
+
+        <h3 id="datasets"><span class="parent-section">Methods / </span>Datasets</h3>
+        <p>
+          We use two different datasets. For the MUA variant, we use the THINGS Ventral Stream Spiking Dataset (TVSD) \cite{papale2025extensive}.
+           This dataset records multi-unit activity (MUA) from V1, V4 and IT in two macaques (Monkey N and Monkey F) during natural image viewing. The official training set comprises 22,248 images spanning 1,854 object categories, including animals, food, 
+           and body parts. We further divide this set into 20,023 training images and 2,225 validation images. The official test set 
+           contains 100 images, each presented 30 times, and is retained for testing. We use the normalized MUA responses provided with 
+           TVSD and apply channel-wise standardization by subtracting the training mean and dividing by the training standard deviation. 
+           The same statistics are applied to validation and test responses. Repeated test responses are averaged per image for stimulus 
+           decoding and neural response reconstruction. Additional preprocessing details are provided in <a href="#app-experiments">Appendix B</a>.
+        </p>
+        <br/>
+        <p>
+           For the EEG variant, we use the THINGS-EEG2 dataset \cite{gifford2022large}.
+          This dataset records EEG responses from ten human
+            participants during rapid serial presentation of natural images. The training set is
+            made up of 16,540 images spanning 1,654 object categories, where each image is 
+            presented to a participant four times. We use all training images, and each repetition
+            is treated as an independent sample. The test set is made up of 200 images from 200
+            unseen object categories, each presented to a participant 80 times. We apply z-score normalization per participant, channel, and time point.
+            Test repetitions are averaged per image and participant for both tasks. Additional preprocessing details are provided in
+            <a href="#app-experiments">Appendix B</a>.
+        </p>
+        <h3 id="hierarchical-organization-variant"><span class="parent-section">Methods / </span>Hierarchical Variant</h3>
+        <p>
+          A popular hypothesis in NeuroAI literature is that task-optimized neural networks develop cortical-like representations 
+          \cite{yamins2014performance}. In the search to prove such hypothesis, it has been shown that neural networks have this 
+          emerging hierarchical pattern across network depth, shared with the primate visual hierarchy \cite{wilson2026hierarchical}. 
+          Motivated by such theory, we introduce <strong>VC-JEPA<sub>sel</sub></strong>, a VC-JEPA variant, which unlike the base model,
+           uses features from a DINOv3 transformer block selected separately for each visual area. Among all twelve DINOv3 transformer blocks,
+            we use five-fold cross-validation on the images from the training set to select the block with the highest mean Pearson correlation 
+            for each monkey and visual area, using ridge regression to predict neural responses from each block's features. We found that being 
+            selective on the DINO layer yielded improved performance on neural response reconstruction. We only use <strong>VC-JEPA<sub>sel</sub></strong> 
+            for some tasks, and explicitly refer to it as such. More details can be found in <a href="#app-cv">Appendix C</a>.
+        </p>
       </section>
 
       <section id="results">
         <h2>Results</h2>
-        <!-- Add results text here. -->
+        <p>
+          \subsection{Decoding}
+          We evaluated VC-JEPA's stimulus decoding ability by ranking all 100 held-out test images 
+          according to the cosine similarity between each neural response's embedding and the predictor's
+           embeddings. We report Top-1 and Top-5 retrieval accuracy, defined by whether the correct candidate 
+           image is ranked first or within the five nearest neighbors, respectively. We compare against BrainAE
+            \cite{song2026brainae}, FuzzyAlign \cite{11643422}, the Linear/AvgTime, MLP/AvgTime, and MLP/TimeAtt
+             decoders of \cite{ciferri2026modular}, and our baselines.
+        </p>
       </section>
 
       <section id="conclusion">
@@ -204,27 +277,50 @@
         <h3 id="app-architecture">A. Model architecture</h3>
         <!-- Add architecture details here. -->
         <h3 id="app-experiments">B. Experiments</h3>
+        <p>For DINOv3 feature extraction, images are converted to RGB, resized to $256 \times 256$ pixels, scaled to $[0,1]$, and normalized using ImageNet channel statistics.</p>
         <!-- Add training details for the task-specific baselines here. -->
+        <h3 id="app-cv">C. DINOv3 block selection</h3>
+        <figure id="fig-monkey-alignment">
+          <a href="assets/monkey_alignment.png" aria-label="Enlarge Figure 2" aria-haspopup="dialog">
+            <img src="assets/monkey_alignment.png" width="1800" height="637" loading="lazy"
+                 alt="For both monkeys, neural alignment peaks at DINOv3 block 4 for V1, block 5 for V4, and block 7 for IT.">
+          </a>
+          <figcaption>
+            <strong>Figure 2. Neural alignment across DINOv3 transformer blocks.</strong>
+            Each point shows the mean Pearson correlation between predicted and recorded neural responses
+            under five-fold cross-validation. In both Monkey N (A) and Monkey F (B), alignment peaks
+            at progressively deeper blocks for V1 (block 4), V4 (block 5), and IT (block 7).
+          </figcaption>
+        </figure>
+        <!-- <p>We select a DINOv3 block independently for each monkey and visual area. We split the training images into five folds. -->
+          <!-- For each of the 12 blocks, we fit a ridge regression model on four folds to predict neural responses from the block’s features
+          and evaluate it on the remaining fold. We repeat this procedure until each fold has served as the validation set once,
+          then select the block with the highest mean Pearson correlation between predicted and recorded responses.</p> -->
       </section>
 
       <footer><a href="#contents">Back to contents</a></footer>
     </main>
 
-    <dialog class="figure-lightbox" aria-label="Figure 1. VC-JEPA architecture and applications">
+    <dialog class="figure-lightbox">
       <button type="button" aria-label="Close figure" autofocus>&times;</button>
     </dialog>
     <script>
-      const figureLink = document.querySelector("#fig-jepa a");
       const lightbox = document.querySelector(".figure-lightbox");
       if (lightbox.showModal) {
-        lightbox.append(figureLink.querySelector("img").cloneNode());
-        figureLink.addEventListener("click", (event) => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          lightbox.showModal();
-        });
+        const enlarged = new Image();
+        lightbox.append(enlarged);
+        for (const link of document.querySelectorAll('figure a[aria-haspopup="dialog"]')) {
+          link.addEventListener("click", (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            enlarged.src = link.href;
+            enlarged.alt = link.querySelector("img").alt;
+            lightbox.setAttribute("aria-label", link.closest("figure").querySelector("figcaption strong").textContent);
+            lightbox.showModal();
+          });
+        }
         lightbox.addEventListener("click", (event) => {
-          if (event.target !== lightbox.querySelector("img")) lightbox.close();
+          if (event.target !== enlarged) lightbox.close();
         });
       }
     </script>
@@ -232,6 +328,7 @@
     <div id="menu-container"></div>
 
     <!-- Citation.js 0.7.18 -->
+    <script defer src="../contents.js"></script>
     <script defer src="../citation.min.js"></script>
     <script defer src="../citations.js"></script>
     <!-- MathJax 3.2.2: use $...$ inline and $$...$$ for display math. -->
