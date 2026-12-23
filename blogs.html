@@ -1,0 +1,43 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog | Roberto Aguero</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="blogs/blog.css" />
+  </head>
+
+  <body>
+    <main class="blog-page">
+      <h1>Blog</h1>
+      <article class="post-preview">
+        <h2>
+          <a href="blogs/vc-jepa/">Self-supervised learning of stimulus-driven neural activity</a>
+        </h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+        <p>How can a model learn from neural responses to stimuli without labeled examples?</p>
+      </article>
+    </main>
+
+    <div id="menu-container"></div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        fetch("menu.html")
+          .then((response) => response.text())
+          .then((html) => {
+            document.getElementById("menu-container").innerHTML = html;
+          })
+          .catch((error) => {
+            console.error("Error loading menu:", error);
+          });
+      });
+    </script>
+  </body>
+</html>
