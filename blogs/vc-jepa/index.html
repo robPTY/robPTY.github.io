@@ -91,7 +91,7 @@
               success, two limitations remain. First, supervised training methods require a huge number of 
               labels, thus making these ANNs inefficient learners. Animals, however, learn during 
               development without such supervision, suggesting that if we want to advance neural network
-               models of cortical function, those models should not rely on supervised learning. Second, 
+               models of sensory processing, those models should not rely on supervised learning. Second, 
                because these models are typically evaluated primarily on specific tasks, it remains unclear
                 whether their learned representations generalize to downstream tasks.
         </p>
@@ -102,11 +102,11 @@
           Particularly, recent advances in non-invasive neural recording techniques such as elentroencephalography (EEG) 
           have motivated substantial interest in visual decoding, where the objective is to either identify or reconstruct
           the visual stimuli from the neural response \cite{li2025brainflora, song2024decoding, meng2026stambridge}. 
-          It turns out that neural encoding and decoding address 
-          complementary aspects of the same underlying  relationship between stimulus--activity. Despite this, many
+          Neural encoding and decoding address complementary aspects of the same underlying
+          relationship between visual stimuli and neural responses. Despite this, many
           existing approaches are developed and evaluated primarily for one task or the other. This naturally raises
           the question of whether representations learned for one task can be useful for the other, and more interestingly,
-          can we actually learn representations that support both tasks without explicitlty optimizing for either?
+          can we actually learn representations that support both tasks without explicitly optimizing for either?
         </p>
         <br/>
         <p>
@@ -152,7 +152,7 @@
         <p>In summary, our contributions are:</p>
         <ul>
           <li>VC-JEPA, a model that learns representations of visually driven neural activity by predicting neural response embeddings from visual features.</li>
-          <li>We show that a single learned representation supports encoding and decoding through task-specific heads, without fine-tuning the model and using less parameters.</li>
+          <li>We show that a single learned representation supports encoding and decoding through task-specific heads, without fine-tuning the model.</li>
           <li>We evaluate VC-JEPA on visual cortex recordings, demonstrating state of the art retrieval (decoding) and competitive response prediction (encoding) against task-optimized models.</li>
         </ul>
       </section>
@@ -196,9 +196,9 @@
         </p>
         <h3 id="experiments"><span class="parent-section">Methods / </span>Experiments</h3>
         <p>
-          VC-JEPA supports a wide range of downstream tasks using a single unified architecture,
-           as shown in <a href="#fig-jepa">Fig.&nbsp;1</a>. We assessed it on three downstream tasks: stimulus decoding, neural
-            response reconstruction, and neural response denoising. For each task, we describe the objective, the 
+          VC-JEPA supports multiple downstream tasks using a single unified architecture,
+           as shown in <a href="#fig-jepa">Fig.&nbsp;1</a>. We assessed it on two downstream tasks: stimulus decoding and neural
+            response reconstruction. For each task, we describe the objective, the 
             implementation, and the corresponding baselines we compare against. We provide full training details
              for the task-specific baselines in <a href="#app-experiments">Appendix B</a>.
         </p>
@@ -252,14 +252,230 @@
 
       <section id="results">
         <h2>Results</h2>
+        <h3 id="decoding"><span class="parent-section">Results / </span>Decoding</h3>
+
+        <h4 id="tvsd-decoding"><span class="parent-section">Results / Decoding / </span>TVSD</h4>
         <p>
-          \subsection{Decoding}
           We evaluated VC-JEPA's stimulus decoding ability by ranking all 100 held-out test images 
           according to the cosine similarity between each neural response's embedding and the predictor's
            embeddings. We report Top-1 and Top-5 retrieval accuracy, defined by whether the correct candidate 
            image is ranked first or within the five nearest neighbors, respectively. We compare against BrainAE
             \cite{song2026brainae}, FuzzyAlign \cite{11643422}, the Linear/AvgTime, MLP/AvgTime, and MLP/TimeAtt
              decoders of \cite{ciferri2026modular}, and our baselines.
+        </p>
+        <br/>
+        <p>
+          <a href="#fig-retrieval">Figure 2</a> compares models using all 1,024 channels across V1, V4, and IT.
+          We trained each model separately for each monkey using five random seeds.
+          VC-JEPA achieved <strong>97.7%</strong> Top-1 accuracy and <strong>99.7%</strong> Top-5 accuracy,
+          the highest scores among the models tested.
+        </p>
+        <figure id="fig-retrieval">
+          <a href="assets/retrieval_tab.png" aria-label="Enlarge Figure 2" aria-haspopup="dialog">
+            <img src="assets/retrieval_tab.png" width="2000" height="625" loading="lazy"
+                 alt="VC-JEPA leads with 97.7% Top-1 and 99.7% Top-5 accuracy, followed by MLP/TimeAtt at 69.3% and 93.6%.">
+          </a>
+          <figcaption>
+            <strong>Figure 2. All channel stimulus decoding accuracy.</strong>
+            Top-1 (A) and Top-5 (B) mean accuracy across decoding methods. Colors are used to distinguish
+            between methods: BrainAE (lavender), Ciferri's Linear/AvgTime, MLP/AvgTime, and MLP/TimeAtt
+            (teal), FuzzyAlign (sand), DINO baselines (gray) and VC-JEPA (blue). Scores from DINO are
+            obtained from our evaluation, while other baselines are reported in the literature.
+          </figcaption>
+        </figure>
+        <p>
+          We also compared VC-JEPA with the decoders from Ciferri et al. \cite{ciferri2026modular}
+          using each visual area individually and leaving out one area at a time.
+          For each configuration, we report the mean retrieval accuracy and population standard deviation
+          across the same ten runs.
+        </p>
+        <div class="regional-results">
+          <table id="tab-retrieval-comparison">
+            <caption>
+              <strong>Table 1. Regional decoding accuracy (%).</strong>
+              We report performance across different ROI configurations. Scores are taken from the
+              literature, although the specific model variant used to obtain them is unclear.
+            </caption>
+            <colgroup span="1"></colgroup>
+            <colgroup span="2"></colgroup>
+            <colgroup span="2"></colgroup>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="colgroup" colspan="2">Ciferri et al. \cite{ciferri2026modular}</th>
+                <th scope="colgroup" colspan="2">VC-JEPA</th>
+              </tr>
+              <tr>
+                <th scope="col">Regions</th>
+                <th scope="col">Top-1</th>
+                <th scope="col">Top-5</th>
+                <th scope="col">Top-1</th>
+                <th scope="col">Top-5</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">V1</th>
+                <td>24.4±1.8</td><td>58.3±1.5</td><td>91.7±1.4</td><td>99.6±0.5</td>
+              </tr>
+              <tr>
+                <th scope="row">V4</th>
+                <td>33.1±2.0</td><td>66.7±1.6</td><td>91.5±3.5</td><td>99.8±0.4</td>
+              </tr>
+              <tr>
+                <th scope="row">IT</th>
+                <td>67.5±2.1</td><td>91.2±1.2</td><td>89.5±6.0</td><td>97.9±1.4</td>
+              </tr>
+              <tr>
+                <th scope="row">V4 + IT</th>
+                <td>68.1±2.2</td><td>92.1±1.4</td><td>95.1±1.6</td><td>99.8±0.4</td>
+              </tr>
+              <tr>
+                <th scope="row">V1 + IT</th>
+                <td>67.2±2.3</td><td>88.9±1.5</td><td>96.3±0.9</td><td>99.8±0.4</td>
+              </tr>
+              <tr>
+                <th scope="row">V1 + V4</th>
+                <td>44.9±2.6</td><td>73.7±1.9</td><td>95.4±1.4</td><td>99.6±0.5</td>
+              </tr>
+              <tr>
+                <th scope="row">All</th>
+                <td>69.3±2.4</td><td>93.6±1.0</td><td>97.7±0.8</td><td>99.7±0.5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          These metrics quantify how reliably VC-JEPA associates neural responses to their corresponding stimulus representations.
+          These results also highlight the value of the structured embedding space encouraged by VC-JEPA's regularization objective.
+        </p>
+
+        <h4 id="things-eeg2-decoding"><span class="parent-section">Results / Decoding / </span>THINGS-EEG2</h4>
+
+        <h3 id="encoding"><span class="parent-section">Results / </span>Encoding</h3>
+        <h4 id="tvsd-encoding"><span class="parent-section">Results / Encoding / </span>TVSD</h4>
+
+        <p> 
+          We evaluated VC-JEPA on neural response prediction by measuring the Pearson correlation between observed 
+          and predicted responses across the 100 held-out test images for each recoding site. We retained sites with 
+          reliability greater than 0.3, defined as the mean pairwise correlation between test responses. This excluded 
+          Monkey N's missing array slots, and retained 410 sites in V1, 198 in V4, and 141 in IT for Monkey N. Similarly,
+           this filtering retained 332 sites in V1, 117 in V4, and 157 in IT for Monkey F. The results are averaged out
+            across five training seeds for each monkey. <a href="#tab-pearson-correlation">Table 2</a> compares these results with 
+            TVSD's \cite{papale2025extensive} Inception v1 and our baselines. We also evaluated against MBS 
+            \cite{gokce2026multimodal}, which use noise-ceiling Pearson correlation, and for the fair comparison we 
+            report our scores in <a href="#tab-mbs">Table 3</a>. These results show competitive stimulus-driven response 
+            reconstruction despite VC-JEPA not directly optimizing for said task, showing that the representations 
+            capture enough of the responses despite not ever seeing the responses themselves. 
+        </p>
+
+        <div class="regional-results">
+          <table id="tab-pearson-correlation">
+            <caption>
+              <strong>Table 2. Regional encoding performance.</strong>
+              We report mean Pearson correlation between predicted and trial-averaged observed neural
+              responses across regions, without noise-ceiling normalization.
+            </caption>
+            <colgroup span="1"></colgroup>
+            <colgroup span="3"></colgroup>
+            <colgroup span="3"></colgroup>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="colgroup" colspan="3">Monkey N</th>
+                <th scope="colgroup" colspan="3">Monkey F</th>
+              </tr>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">V1</th>
+                <th scope="col">V4</th>
+                <th scope="col">IT</th>
+                <th scope="col">V1</th>
+                <th scope="col">V4</th>
+                <th scope="col">IT</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Inception v1 \cite{papale2025extensive}</th>
+                <td>0.75</td><td>0.76</td><td>0.79</td><td>0.76</td><td>0.74</td><td>0.72</td>
+              </tr>
+              <tr>
+                <th scope="row">DINO + ridge</th>
+                <td>0.57</td><td>0.58</td><td>0.66</td><td>0.51</td><td>0.53</td><td>0.64</td>
+              </tr>
+              <tr>
+                <th scope="row">DINO + MLP</th>
+                <td>0.59</td><td>0.60</td><td>0.68</td><td>0.54</td><td>0.54</td><td>0.64</td>
+              </tr>
+              <tr>
+                <th scope="row">VC-JEPA</th>
+                <td>0.79</td><td>0.75</td><td>0.81</td><td>0.76</td><td>0.71</td><td>0.74</td>
+              </tr>
+              <tr>
+                <th scope="row">VC-JEPA<sub>sel</sub></th>
+                <td>0.85</td><td>0.80</td><td>0.84</td><td>0.82</td><td>0.76</td><td>0.77</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="regional-results">
+          <table id="tab-mbs">
+            <caption>
+              <strong>Table 3. Noise-ceiling-normalized encoding performance.</strong>
+              We report mean Pearson correlation compared to MBS. VC-JEPA is competitive.
+            </caption>
+            <colgroup span="1"></colgroup>
+            <colgroup span="3"></colgroup>
+            <colgroup span="3"></colgroup>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="colgroup" colspan="3">Monkey N</th>
+                <th scope="colgroup" colspan="3">Monkey F</th>
+              </tr>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">V1</th>
+                <th scope="col">V4</th>
+                <th scope="col">IT</th>
+                <th scope="col">V1</th>
+                <th scope="col">V4</th>
+                <th scope="col">IT</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">MBS \cite{gokce2026multimodal}</th>
+                <td><strong>0.91</strong></td><td><strong>0.83</strong></td><td>0.82</td>
+                <td><strong>0.89</strong></td><td><strong>0.82</strong></td><td><strong>0.80</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">VC-JEPA</th>
+                <td>0.80</td><td>0.75</td><td>0.82</td>
+                <td>0.76</td><td>0.71</td><td>0.76</td>
+              </tr>
+              <tr>
+                <th scope="row">VC-JEPA<sub>sel</sub></th>
+                <td>0.86</td><td>0.81</td><td><strong>0.85</strong></td>
+                <td>0.83</td><td>0.76</td><td>0.79</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 id="things-eeg2-encoding"><span class="parent-section">Results / Encoding / </span>THINGS-EEG2</h4>
+
+        <h3 id="hierarchical-organization"><span class="parent-section">Results / </span>Hierarchical organization improves performance</h3>
+        <p>
+          For both monkeys, cross-validation selected DINOv3’s fourth transformer block for V1,
+          fifth block for V4, and seventh block for IT (<a href="#fig-monkey-alignment">Fig.&nbsp;3</a>).
+          This progression toward deeper network layers for higher visual areas is consistent with
+          previous findings in NeuroAI. <strong>VC-JEPA<sub>sel</sub></strong> uses features from
+          the selected block for each visual area. Matching network depth to the visual hierarchy
+          improved performance across all downstream tasks we evaluated with this variant.
         </p>
       </section>
 
@@ -281,12 +497,12 @@
         <!-- Add training details for the task-specific baselines here. -->
         <h3 id="app-cv">C. DINOv3 block selection</h3>
         <figure id="fig-monkey-alignment">
-          <a href="assets/monkey_alignment.png" aria-label="Enlarge Figure 2" aria-haspopup="dialog">
+          <a href="assets/monkey_alignment.png" aria-label="Enlarge Figure 3" aria-haspopup="dialog">
             <img src="assets/monkey_alignment.png" width="1800" height="637" loading="lazy"
                  alt="For both monkeys, neural alignment peaks at DINOv3 block 4 for V1, block 5 for V4, and block 7 for IT.">
           </a>
           <figcaption>
-            <strong>Figure 2. Neural alignment across DINOv3 transformer blocks.</strong>
+            <strong>Figure 3. Neural alignment across DINOv3 transformer blocks.</strong>
             Each point shows the mean Pearson correlation between predicted and recorded neural responses
             under five-fold cross-validation. In both Monkey N (A) and Monkey F (B), alignment peaks
             at progressively deeper blocks for V1 (block 4), V4 (block 5), and IT (block 7).
