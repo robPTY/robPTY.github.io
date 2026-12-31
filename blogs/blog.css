@@ -307,3 +307,6 @@ html:has(.figure-lightbox[open]) {
 #tab-retrieval-comparison th[scope="colgroup"]:last-child,
 :is(#tab-pearson-correlation, #tab-mbs) tbody tr:nth-last-child(-n+2) th,
 #tab-pearson-correlation tbody tr:last-child { font-weight: 700; }
+#tab-eeg2-decoding tbody + tbody { border-top: 1px solid #000; }
+.eeg-results tbody:last-child tr:nth-last-child(-n+2) { background: #dce9fa; }
+.eeg-results tbody:last-child tr:nth-last-child(-n+2) th { font-weight: 700; }
