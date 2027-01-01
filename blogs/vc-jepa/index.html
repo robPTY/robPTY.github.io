@@ -53,7 +53,8 @@
         <p>
           Thinking about sensorimotor loops and the role of prediction in sensory processing made 
           me wonder whether we could use JEPAs to model this relationship (and yes, this was before the 
-          <a href="https://www.reddit.com/r/singularity/comments/1ykn8o5/zju_phd_student_claims_to_have_fully_solved_yann/">JEPA is solved</a> moment). 
+          <a href="https://www.reddit.com/r/singularity/comments/1ykn8o5/zju_phd_student_claims_to_have_fully_solved_yann/" target="_blank" rel="noopener noreferrer">
+            JEPA is solved</a> moment). 
           It turns out that the representations learned through prediction are useful for both
           encoding and decoding, without explicitly optimizing for either task! I also wanted to take a new approach to sharing research, 
           and this blog post is part of that effort.
@@ -72,7 +73,7 @@
         Without fine-tuning or a task-specific objective, VC-JEPA achieves state of the art decoding performance, 
         while being competitive in encoding. Our findings highlight the potential of predictive representation learning
         for modeling sensory processing in the brain, with implications for both neuroscience and brain computer interfaces. 
-        We release our code and model checkpoints at [L].
+        We release our code and model checkpoints at <a href="https://github.com/robPTY/vc-jepa" target="_blank" rel="noopener noreferrer">https://github.com/robPTY/vc-jepa</a>.
       </section>
 
       <section id="introduction">
@@ -379,14 +380,17 @@
           <a href="#tab-eeg2-decoding">Table 2</a> reports mean Top-1 and Top-5 decoding accuracy
           across ten subjects on THINGS-EEG2. For each subject, we
               average 80 EEG responses per image and retrieve the stimulus from 200 held-out images.
+              We compare against a range of decoding methods reported in the literature.
         </p>
         <div class="regional-results">
           <table id="tab-eeg2-decoding" class="eeg-results">
             <caption>
               <strong>Table 2. THINGS-EEG2 decoding accuracy (%).</strong>
-              All baseline performance is taken from the respective original papers.
+              All baseline performances are obtained from the literature, specifically, scores for EEGNetV4, NICE, and 
+              BrainFLORA from \cite{li2025brainflora}, and the rest from their respective papers. It is important to note 
+              that some of these results might not be directly comparable due to lack of standardized evaluation protocols.
               For each VC-JEPA variant, we train one model per seed across all ten subjects
-              and average decoding accuracy across three seeds. Dashes indicate pending results.
+              and average decoding accuracy across three seeds.
             </caption>
             <thead>
               <tr>
@@ -398,23 +402,19 @@
             <tbody>
               <tr>
                 <th scope="row">EEGNetV4 \cite{lawhern2018eegnet}</th>
-                <td>16.84</td><td>42.58</td>
+                <td>12.15</td><td>35.80</td>
               </tr>
               <tr>
                 <th scope="row">NICE \cite{song2024decoding}</th>
-                <td>21.67</td><td>51.34</td>
+                <td>13.80</td><td>35.85</td>
               </tr>
               <tr>
-                <th scope="row">FLORA-unimodal \cite{li2025flora}</th>
-                <td>21.85</td><td>51.65</td>
-              </tr>
-              <tr>
-                <th scope="row">MindEyeV2 \cite{scotti2024mindeye2}</th>
-                <td>23.80</td><td>50.25</td>
+                <th scope="row">BrainFLORA-uni \cite{li2025brainflora}</th>
+                <td>25.35</td><td>57.30</td>
               </tr>
               <tr>
                 <th scope="row">ATM-S \cite{li2024atm}</th>
-                <td>26.85</td><td>57.21</td>
+                <td>28.64</td><td>58.47</td>
               </tr>
               <tr>
                 <th scope="row">STAMBRIDGE \cite{meng2026stambridge}</th>
@@ -428,7 +428,7 @@
             <tbody>
               <tr>
                 <th scope="row">VC-JEPA (CNN)</th>
-                <td>&mdash;</td><td>&mdash;</td>
+                <td>29.58</td><td>62.53</td>
               </tr>
               <tr>
                 <th scope="row">VC-JEPA (MLP)</th>
@@ -445,7 +445,7 @@
           This is promising, because it shows competitive performance with state of the art models at this simple architectural
           level. What also stands out about these results is that VC-JEPA's original representations were not explicitly 
           optimized for the decoding task. Overall, what can be learned from this is that JEPA objectives, speficially 
-          those than enforce latent space organization, are very good for these decoding tasks.
+          those than enforce latent space organization, are very good for these kind of decoding tasks.
         </p>
 
         <h3 id="encoding"><span class="parent-section">Results / </span>Encoding</h3>
@@ -511,10 +511,9 @@
         </div> 
         <p>
             We also evaluated against Multimodal Brain Scaling (MBS) 
-            \cite{gokce2026multimodal}, which use noise-ceiling Pearson correlation, and for the fair comparison we 
+            \cite{gokce2026multimodal}, which use noise-ceiling Pearson correlation, and we 
             report our scores in <a href="#tab-mbs">Table 4</a>. These results show competitive stimulus-driven response
-            reconstruction despite VC-JEPA not directly optimizing for said task, showing that the representations 
-            capture enough of the responses despite not ever seeing the responses themselves. 
+            reconstruction despite VC-JEPA not directly optimizing for said task.
         </p>
 
         <div class="regional-results">
@@ -561,27 +560,34 @@
             </tbody>
           </table>
         </div>
-        <p>Despite not being SOTA, VC-JEPA is quite competitive...</p>
+        <p>We can see here that the base VC-JEPA performs reasonably well, and VC-JEPA<sub>sel</sub> further
+           improves performance in some cases, which strengthens the hypothesis discussed earlier. For both monkeys, 
+           cross-validation selected DINOv3’s fourth transformer block for V1, fifth block for V4, and seventh block for IT
+            (<a href="#fig-monkey-alignment">Fig.&nbsp;3</a>). This shows that matching network depth to the visual 
+            hierarchy improved performance, thus being consistent with previous findings in NeuroAI.
+          Despite not being quite state of the art, VC-JEPA is still very competitive, which is promising 
+          for encoding-based tasks.</p>
         <h4 id="things-eeg2-encoding"><span class="parent-section">Results / Encoding / </span>THINGS-EEG2</h4>
         <p>
-          We compare predicted and trial-averaged EEG responses across 200 held-out images.
-          For each subject, we average scores over 17 posterior electrodes and 50 samples
+          We measure Pearson correlation between predicted and trial-averaged EEG responses
+          across 200 held-out images for each subject, electrode, and time point.
+          For each subject, we average the correlations over 17 posterior electrodes and 50 samples
           in the first 500 ms after image onset, then average across ten subjects.
-          Noise-normalized r includes only electrode–time pairs with reliability ≥ 0.15.
+          For noise-ceiling normalization, we divide each correlation by the square root of the response reliability
+          before averaging, keeping only electrode–time pairs with a reliability of at least 0.15.
+          We also compare VC-JEPA against Img2EEG \cite{lu2026img2eeg}.
         </p>
         <div class="regional-results">
           <table id="tab-eeg2-encoding" class="eeg-results">
             <caption>
-              <strong>Table 5. THINGS-EEG2 encoding at 17 posterior electrodes (0–500 ms).</strong>
-              Img2EEG reports stimulus-profile similarity. For our evaluations, we report Pearson r.
-              We show the mean across three seeds
-              for VC-JEPA (MLP) and a single run for VC-JEPA (CNN).
+              <strong>Table 5. THINGS-EEG2 encoding (0–500 ms).</strong>
+              We show the mean across three seeds for VC-JEPA.
             </caption>
             <thead>
               <tr>
                 <th scope="col">Method</th>
-                <th scope="col">Correlation</th>
-                <th scope="col">Noise-normalized r</th>
+                <th scope="col">Mean correlation</th>
+                <th scope="col">Noise-normalized Pearson correlation</th>
               </tr>
             </thead>
             <tbody>
@@ -608,24 +614,10 @@
             </tbody>
           </table>
         </div>
-        <details>
-          <summary>Electrode selection and full-scalp results</summary>
-          <p>
-            We scored O1, Oz, O2, PO7, PO3, POz, PO4, PO8, P7, P5, P3, P1, Pz, P2, P4, P6 and P8.
-            Across all 63 electrodes over the full recording (−200 to 790 ms), mean Pearson r
-            was 0.083 for DINOv3 + ridge, 0.061 for DINOv3 + MLP, 0.105 for VC-JEPA (CNN)
-            and 0.108 for VC-JEPA (MLP).
-          </p>
-        </details>
-
-        <h3 id="hierarchical-organization"><span class="parent-section">Results / </span>Hierarchical organization improves performance</h3>
         <p>
-          For both monkeys, cross-validation selected DINOv3’s fourth transformer block for V1,
-          fifth block for V4, and seventh block for IT (<a href="#fig-monkey-alignment">Fig.&nbsp;3</a>).
-          This progression toward deeper network layers for higher visual areas is consistent with
-          previous findings in NeuroAI. <strong>VC-JEPA<sub>sel</sub></strong> uses features from
-          the selected block for each visual area. Matching network depth to the visual hierarchy
-          improved performance across all downstream tasks we evaluated with this variant.
+          VC-JEPA's improvement over our baselines suggests that there is meaningful signal to be captured beyond just 
+          visual features alone. However, these results are hard to contextualize or evaluate properly given the 
+          limited number of comparable methods in the literature.
         </p>
       </section>
 
@@ -633,11 +625,23 @@
         <h2>Conclusion</h2>
         <p>
           In this work, we introduced VC-JEPA, a novel application of JEPAs to the sensory processing of visual information in the brain.
-          Our results show promising for this type of modeling in the field, for both BCIs and just neuroscience in general. A few of the 
-          immediate ideas that jump out is to move from static images to video. As well as maybe training more than just dataset specific models. 
-          This work was fun to do, and I do think it can be very influential...? also evaluate on other tasks. im aware the evaluation lacks a lot
-          but thats the point of the blog post! to just share the idea, without goiung through the grueling and seemingly hopeless 
-          conference process atm.
+          Our results show promising for this type of modeling in the field, for both BCIs and neuroscience in general. There are a 
+          few limitations to this project, mainly a rigorous evaluation of the model (no ablations, whether it be different objectives,
+          or different architectures other than MLP/CNN, etc.), but the hope is to do so in the future, and that the research community
+          would also help with that. There are also a few concerns about the scale of the model, and generalization in much larger 
+          data regimes. Additionally, a lot of the NeuroAI literature (mainly on the BCI side of things) seems to lack 
+          standardized evaluation protocols, which makes it difficult to meaningfully compare the performance of different methods,
+           even when evaluated on the same dataset. A few of the future directions for this work include moving from static images to video
+          , as well as going beyond training dataset-specific models. As briefly mentioned in the TL;DR, this work started via inspiration 
+          of sensorimotor loops, which is also a natural direction to take this work in (keep an eye out for that). </p>
+
+          <br/>
+          <p>
+            Now for a more informal discussion, this project was very enjoyable to work on, especially being able to take a simple idea
+            and look at how fruitful it can be. I'm aware that the evaluation lacks a lot of substance, but that's the whole point of 
+            sharing the work through a blog post! I just wanted to share this idea as soon as possible, rather than going through the 
+            grueling and seemingly hopeless conference process at the moment. Sharing research through blog posts gives the author so much
+             flexibility, and I'm starting to get behind this new way of doing and sharing science.
         </p>
       </section>
 
@@ -648,7 +652,26 @@
       <section id="appendix">
         <h2>Appendix</h2>
         <h3 id="app-architecture">A. Model architecture</h3>
-        <!-- Add architecture details here. -->
+        <p>
+          \paragraph{Stimulus encoder.}
+            We use a frozen pretrained DINOv3 ViT-B/16 with 12 transformer blocks, 12 attention heads, and embedding dimension 768. 
+            At $256 \times 256$ resolution, we retain the final global CLS token and 256 patch tokens, yielding $S_x \in 
+            \mathbb{R}^{257 \times 768}$ after excluding the four register tokens.
+        </p>
+        <br/>
+        <p>
+            \paragraph{Predictor.}
+            The predictor projects stimulus tokens to a hidden dimension of 256 and adds learned positional embeddings.
+             Two transformer encoder blocks with four attention heads and a feedforward dimension of 1024 process the tokens. 
+             The final CLS representation is layer-normalized and linearly projected into the 128-dimensional embedding space.
+        </p>
+        <br/>
+        <p>
+            \paragraph{Neural encoder.}
+            The neural encoder uses a population-specific linear projection to map neural responses to a shared 256-dimensional hidden space. 
+            A GELU activation and shared linear layer then produce a 128-dimensional neural embedding.
+
+
         <h3 id="app-experiments">B. Experiments</h3>
         <p>For DINOv3 feature extraction, images are converted to RGB, resized to $256 \times 256$ pixels, scaled to $[0,1]$, and normalized using ImageNet channel statistics.</p>
         <!-- Add training details for the task-specific baselines here. -->
